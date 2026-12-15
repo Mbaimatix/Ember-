@@ -19,7 +19,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   if (!(await isAdmin())) redirect("/admin");
   const asked = Number((await searchParams).days);
   const days = (PERIODS.find((p) => p.days === asked)?.days ?? 7) as PeriodDays;
-  const a = getAnalytics(days);
+  const a = await getAnalytics(days);
   const period = PERIODS.find((p) => p.days === days)!.label;
   const top = a.products[0];
   const maxSticks = Math.max(1, ...a.products.map((p) => p.sticks));

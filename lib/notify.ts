@@ -1,6 +1,6 @@
 import "server-only";
 import { orderSummaryText, type CreatedOrder } from "./orders";
-import { lanUrl } from "./lan";
+import { siteUrl } from "./lan";
 
 /**
  * Seller alerts. Both run AFTER the order transaction has committed, independently,
@@ -35,7 +35,7 @@ async function sendNtfy(order: CreatedOrder) {
       message: orderSummaryText(order),
       priority: 4, // high
       tags: ["fire"],
-      click: `${lanUrl()}/admin`,
+      click: `${siteUrl()}/admin`,
     }),
     signal: withTimeout(8000),
   });
@@ -75,7 +75,7 @@ async function sendLowStock(order: CreatedOrder) {
       message: order.lowStock.map((p) => (p.stock === 0 ? `${p.name}: sold out` : `${p.name}: only ${p.stock} left`)).join("\n") + "\nRestock from the admin page.",
       priority: soldOut.length ? 4 : 3,
       tags: ["warning"],
-      click: `${lanUrl()}/admin`,
+      click: `${siteUrl()}/admin`,
     }),
     signal: withTimeout(8000),
   });

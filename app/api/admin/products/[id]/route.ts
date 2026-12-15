@@ -17,13 +17,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Stock must be a whole number from 0 to 9999" }, { status: 400 });
   const conn = db();
-  const r =
+  // RETURNING gives back the new stock from the same statement, so no second read is needed.
+  const row =
     "stock" in parsed.data
-      ? conn.prepare("UPDATE products SET stock = ? WHERE id = ?").run(parsed.data.stock, id)
-      : conn
-          .prepare("UPDATE products SET stock = MIN(9999, MAX(0, stock + ?)) WHERE id = ?")
-          .run(parsed.data.delta, id);
-  if (r.changes !== 1) return NextResponse.json({ error: "Product not found" }, { status: 404 });
-  const row = conn.prepare("SELECT stock FROM products WHERE id = ?").get(id) as { stock: number };
+      ? await conn.prepare("UPDATE products SET stock = ?1 WHERE id = ?2 RETURNING stock").bind(parsed.data.stock, id).first<{ stock: number }>()
+      : await conn
+          .prepare("UPDATE products SET stock = MIN(9999, MAX(0, stock + ?1)) WHERE id = ?2 RETURNING stock")
+          .bind(parsed.data.delta, id)
+          .first<{ stock: number }>();
+  if (!row) return NextResponse.json({ error: "Product not found" }, { status: 404 });
   return NextResponse.json({ ok: true, stock: row.stock });
 }

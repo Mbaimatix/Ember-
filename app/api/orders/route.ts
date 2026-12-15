@@ -8,7 +8,7 @@ import { getSettings } from "@/lib/settings";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const limit = rateLimit(`order:${clientIp(req)}`, 5, 60_000);
+  const limit = await rateLimit(`order:${clientIp(req)}`, 5, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: `Too many orders from this device. Try again in ${limit.retryAfter}s.` },
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const shop = getSettings();
+  const shop = await getSettings();
   if (!shop.open) {
     return NextResponse.json({ error: "The shop is closed right now. Please try again later.", shop }, { status: 403 });
   }
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const order = createOrder(parsed.data);
+    const order = await createOrder(parsed.data);
     // Alerts run after the response is sent; failures are logged and never affect the order.
     after(() => notifySeller(order));
     return NextResponse.json(
@@ -44,13 +44,13 @@ export async function POST(req: Request) {
         lines: order.lines,
         token: order.token,
         etaMinutes: shop.etaMinutes,
-        products: listProducts(),
+        products: await listProducts(),
       },
       { status: 201 },
     );
   } catch (err) {
     if (err instanceof StockError) {
-      return NextResponse.json({ error: err.message, products: listProducts() }, { status: 409 });
+      return NextResponse.json({ error: err.message, products: await listProducts() }, { status: 409 });
     }
     console.error("[orders] failed:", err);
     return NextResponse.json({ error: "Could not place the order. Please try again." }, { status: 500 });

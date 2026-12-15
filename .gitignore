@@ -44,3 +44,9 @@ next-env.d.ts
 # local demo data
 data/*.db
 data/*.db-*
+
+# cloudflare / opennext
+.open-next
+.wrangler
+.dev.vars*
+!.dev.vars.example

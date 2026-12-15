@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function GET() {
-  return NextResponse.json({ products: listProducts(), shop: getSettings() }, { headers: { "Cache-Control": "no-store" } });
+export async function GET() {
+  const [products, shop] = await Promise.all([listProducts(), getSettings()]);
+  return NextResponse.json({ products, shop }, { headers: { "Cache-Control": "no-store" } });
 }

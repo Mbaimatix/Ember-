@@ -20,7 +20,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Bad status" }, { status: 400 });
   const d = parsed.data;
-  const r = "status" in d ? setOrderStatus(id, d.status) : "paid" in d ? setOrderPaid(id, d.paid) : restoreOrder(id);
+  const r = "status" in d ? await setOrderStatus(id, d.status) : "paid" in d ? await setOrderPaid(id, d.paid) : await restoreOrder(id);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
   return NextResponse.json({ ok: true });
 }
@@ -30,7 +30,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!(await isAdmin())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: "Bad order id" }, { status: 400 });
-  const r = hideDeliveredOrder(id);
+  const r = await hideDeliveredOrder(id);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 409 });
   return NextResponse.json({ ok: true });
 }

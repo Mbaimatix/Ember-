@@ -13,7 +13,7 @@ const cell = (v: unknown) => {
 /** Every order (including cancelled and removed) as a CSV file for Excel / Google Sheets. */
 export async function GET() {
   if (!(await isAdmin())) return new Response("Not signed in", { status: 401 });
-  const rows = db()
+  const { results: rows } = await db()
     .prepare(
       `SELECT o.code, datetime(o.created_at, '+3 hours') AS nairobi_time, o.status, o.paid, o.hidden, o.location,
               o.customer_name, o.customer_phone, o.note, o.total, o.rating, o.rating_comment,
@@ -21,7 +21,7 @@ export async function GET() {
                WHERE oi.order_id = o.id) AS items
        FROM orders o ORDER BY o.id`,
     )
-    .all() as Record<string, unknown>[];
+    .all<Record<string, unknown>>();
   const head = ["Code", "Time (Nairobi)", "Status", "Paid", "Removed from list", "Deliver to", "Name", "Phone", "Note", "Items", "Total (KES)", "Rating", "Rating comment"];
   const lines = rows.map((r) =>
     [

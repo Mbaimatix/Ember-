@@ -5,7 +5,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const limit = rateLimit(`login:${clientIp(req)}`, 8, 5 * 60_000);
+  const limit = await rateLimit(`login:${clientIp(req)}`, 8, 5 * 60_000);
   if (!limit.ok) return NextResponse.json({ error: "Too many attempts. Wait a few minutes." }, { status: 429 });
 
   const body = (await req.json().catch(() => null)) as { pin?: unknown } | null;
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     sameSite: "strict",
     path: "/",
     maxAge: ADMIN_TTL_SECONDS,
-    secure: false, // local http demo; set true behind HTTPS
+    secure: new URL(req.url).protocol === "https:", // https on Cloudflare; plain http for local dev
   });
   return res;
 }

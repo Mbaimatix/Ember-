@@ -11,5 +11,5 @@ export async function PATCH(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Delivery time must be 5 to 180 minutes" }, { status: 400 });
-  return NextResponse.json({ shop: saveSettings(parsed.data) });
+  return NextResponse.json({ shop: await saveSettings(parsed.data) });
 }

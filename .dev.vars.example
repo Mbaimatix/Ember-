@@ -1,0 +1,8 @@
+# Copy to .dev.vars for local dev (never commit .dev.vars).
+# In production, set these in the Cloudflare dashboard or with `npx wrangler secret put NAME`.
+ADMIN_PIN=
+SELLER_WHATSAPP=
+NTFY_TOPIC=
+CALLMEBOT_APIKEY=
+SITE_URL=http://localhost:3000
+NEXTJS_ENV=development
