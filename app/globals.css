@@ -1,0 +1,518 @@
+@import "tailwindcss";
+
+:root {
+  --obsidian-950: #0b0a0a;
+  --obsidian-900: #141212;
+  --obsidian-700: #2a2624;
+  --ash-300: #c9c2bc;
+  --ash-100: #f3eee9;
+  --lava-500: #ff5a1f;
+  --lava-400: #ff7a2e;
+  --ember-300: #ffb45c;
+  --magma-700: #b3200e;
+  --glass: rgba(20, 18, 18, 0.55);
+  --banner-h: 28px;
+}
+
+@theme inline {
+  --color-obsidian-950: var(--obsidian-950);
+  --color-obsidian-900: var(--obsidian-900);
+  --color-obsidian-700: var(--obsidian-700);
+  --color-ash-300: var(--ash-300);
+  --color-ash-100: var(--ash-100);
+  --color-lava-500: var(--lava-500);
+  --color-lava-400: var(--lava-400);
+  --color-ember-300: var(--ember-300);
+  --color-magma-700: var(--magma-700);
+  --font-display: var(--font-cinzel), "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+html {
+  background: var(--obsidian-950);
+  color-scheme: dark;
+}
+
+body {
+  color: var(--ash-300);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Headings focused by script (tabindex="-1") are moved to for screen readers, not tabbed to: no ring. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--ember-300);
+  outline-offset: 2px;
+}
+
+/* Custom component classes live in the components layer so Tailwind utilities
+   (w-20, text-2xl, ...) placed on the same element win, as expected. */
+@layer components {
+/* ---------- Demo banner ---------- */
+.demo-banner {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--banner-h);
+  z-index: 80;
+  background: var(--magma-700);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 12px rgba(179, 32, 14, 0.5);
+}
+
+/* ---------- Photoreal backdrop ---------- */
+.backdrop,
+.backdrop-glow {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+.backdrop {
+  background-color: var(--obsidian-950);
+  background-image: url("/textures/obsidian-lava-mobile.webp");
+}
+.backdrop-glow {
+  z-index: -2;
+  background-image: url("/textures/lava-glow-mobile.webp");
+  mix-blend-mode: screen;
+  opacity: 0;
+  will-change: opacity;
+  transition: opacity 1.2s steps(6, jump-end);
+}
+/* The glow layer joins after load (keeps the first paint cheap), then pulses 0.75 to 1. */
+/* steps(20): the pulse looks smooth (each step is ~1% opacity) but the glass cards above
+   only have to re-blur ~5 times a second instead of every frame. */
+.fx-on .backdrop-glow {
+  opacity: 0.75;
+  animation: lava-pulse 4s steps(20, jump-none) 1.2s infinite alternate;
+}
+html[data-age] [data-age-ask] {
+  visibility: hidden;
+}
+@media (min-width: 901px) {
+  .backdrop {
+    background-image: url("/textures/obsidian-lava.webp");
+  }
+  .backdrop-glow {
+    background-image: url("/textures/lava-glow.webp");
+  }
+}
+/* Darkening scrim so text on glass always stays readable */
+.backdrop-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(11, 10, 10, 0.25), rgba(11, 10, 10, 0.6) 75%),
+    linear-gradient(to bottom, rgba(11, 10, 10, 0.35), rgba(11, 10, 10, 0.55));
+}
+.backdrop.admin-backdrop {
+  background-image: url("/textures/charred-cedar-mobile.webp");
+}
+@media (min-width: 901px) {
+  .backdrop.admin-backdrop {
+    background-image: url("/textures/charred-cedar.webp");
+  }
+}
+
+@keyframes lava-pulse {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+
+/* ---------- Floating embers ---------- */
+/* Embers float in front of the cards (they're tiny and click-through), so their motion
+   never sits under a backdrop blur that would have to be recomputed every frame. */
+.embers {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 45vh;
+  z-index: 35;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ember {
+  position: absolute;
+  bottom: -10px;
+  width: var(--s, 4px);
+  height: var(--s, 4px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe2b0 0%, var(--ember-300) 35%, var(--lava-500) 70%, transparent 100%);
+  box-shadow: 0 0 6px 2px rgba(255, 90, 31, 0.6);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+/* Plain values in keyframes (no var()) keep these on the compositor thread. */
+.fx-on .ember {
+  animation: ember-rise-a var(--d, 9s) linear var(--delay, 0s) infinite;
+}
+.fx-on .ember:nth-child(4n + 2) { animation-name: ember-rise-b; }
+.fx-on .ember:nth-child(4n + 3) { animation-name: ember-rise-c; }
+.fx-on .ember:nth-child(4n) { animation-name: ember-rise-d; }
+@keyframes ember-rise-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  10% { opacity: 0.95; }
+  60% { opacity: 0.7; }
+  100% { transform: translate3d(18px, -42vh, 0) scale(0.4); opacity: 0; }
+}
+@keyframes ember-rise-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  10% { opacity: 0.9; }
+  60% { opacity: 0.6; }
+  100% { transform: translate3d(-22px, -38vh, 0) scale(0.5); opacity: 0; }
+}
+@keyframes ember-rise-c {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  12% { opacity: 1; }
+  55% { opacity: 0.75; }
+  100% { transform: translate3d(28px, -45vh, 0) scale(0.35); opacity: 0; }
+}
+@keyframes ember-rise-d {
+  0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+  10% { opacity: 0.85; }
+  65% { opacity: 0.6; }
+  100% { transform: translate3d(-12px, -40vh, 0) scale(0.45); opacity: 0; }
+}
+
+/* ---------- Glass cards ---------- */
+.glass {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--obsidian-700);
+  border-radius: 20px;
+  box-shadow: inset 0 0 40px rgba(255, 90, 31, 0.08), 0 10px 30px rgba(0, 0, 0, 0.35);
+  isolation: isolate;
+}
+.glass::before {
+  /* subtle noise overlay */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.07;
+  background-image: url("/textures/noise.png");
+  background-size: 64px 64px;
+}
+.glass-solid {
+  /* used for dense text areas (sheet, admin) */
+  background: rgba(16, 14, 14, 0.88);
+}
+
+/* ---------- Headings ---------- */
+.heading {
+  font-family: var(--font-cinzel), "Times New Roman", serif;
+  letter-spacing: 0.08em;
+  color: var(--ash-100);
+  text-shadow: 0 0 18px rgba(255, 90, 31, 0.35);
+}
+.wordmark {
+  font-family: var(--font-cinzel), "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ash-100);
+  text-shadow: 0 0 10px rgba(255, 122, 46, 0.55), 0 0 28px rgba(255, 90, 31, 0.45), 0 0 60px rgba(179, 32, 14, 0.5);
+}
+
+/* ---------- Product plinth ---------- */
+.plinth {
+  position: relative;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 70% 22% at 50% 88%, rgba(0, 0, 0, 0.75), transparent 70%),
+    radial-gradient(ellipse 80% 70% at 50% 40%, #2a2624 0%, #171414 55%, #0d0b0b 100%);
+  border: 1px solid #221e1c;
+  box-shadow: inset 0 -18px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: box-shadow 0.35s ease;
+  overflow: hidden;
+}
+.plinth img {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6));
+}
+.product-card:hover .plinth,
+.product-card:focus-within .plinth {
+  box-shadow:
+    inset 0 -18px 30px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 122, 46, 0.35),
+    0 0 26px rgba(255, 90, 31, 0.28);
+}
+
+/* ---------- Buttons ---------- */
+.btn-lava {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 14px;
+  font-weight: 700;
+  color: #1a0904;
+  background: linear-gradient(135deg, var(--ember-300) 0%, var(--lava-400) 45%, var(--lava-500) 100%);
+  box-shadow: 0 0 0 1px rgba(255, 180, 92, 0.4), 0 6px 18px rgba(255, 90, 31, 0.3);
+  transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.btn-lava:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 0 0 1px rgba(255, 180, 92, 0.6), 0 0 28px rgba(255, 90, 31, 0.6);
+}
+.btn-lava:active {
+  transform: scale(0.97);
+}
+.btn-lava:disabled {
+  filter: grayscale(0.7) brightness(0.7);
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  border: 1px solid #5a514c;
+  color: var(--ash-100);
+  background: rgba(11, 10, 10, 0.45);
+  transition: border-color 0.2s, background 0.2s, transform 0.12s;
+}
+.btn-ghost:hover {
+  border-color: var(--lava-400);
+}
+.btn-ghost:active {
+  transform: scale(0.97);
+}
+.btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- Chips ---------- */
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 0.75rem;
+  border-radius: 14px;
+  border: 1px solid #4a423e;
+  background: rgba(11, 10, 10, 0.55);
+  color: var(--ash-100);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.chip:hover {
+  border-color: var(--lava-400);
+}
+input:checked + .chip {
+  border-color: var(--lava-500);
+  background: linear-gradient(180deg, rgba(255, 90, 31, 0.22), rgba(179, 32, 14, 0.18));
+  box-shadow: 0 0 18px rgba(255, 90, 31, 0.35), inset 0 0 12px rgba(255, 90, 31, 0.15);
+}
+input:focus-visible + .chip {
+  outline: 2px solid var(--ember-300);
+  outline-offset: 2px;
+}
+
+/* ---------- Stock ---------- */
+.stock-low {
+  position: relative;
+  display: inline-block;
+  color: var(--lava-400);
+}
+/* glow behind the text pulses with opacity only (compositor-friendly) */
+.stock-low::after {
+  content: "";
+  position: absolute;
+  inset: -2px -8px;
+  border-radius: 99px;
+  background: radial-gradient(closest-side, rgba(255, 90, 31, 0.45), transparent);
+  opacity: 0;
+  z-index: -1;
+  animation: low-pulse 1.6s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes low-pulse {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.stock-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: #2a2624;
+  overflow: hidden;
+}
+.stock-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ember-300), var(--lava-500));
+  transition: width 0.6s ease;
+}
+.stock-bar.low > span {
+  background: linear-gradient(90deg, var(--lava-500), var(--magma-700));
+}
+
+/* ---------- Sheet ---------- */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade-in 0.2s ease-out;
+}
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 71;
+  max-height: calc(100dvh - var(--banner-h) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@media (min-width: 768px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    width: 560px;
+    transform: translateX(-50%);
+    animation: sheet-up-centered 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheet-up-centered {
+  from { transform: translate(-50%, 100%); }
+  to { transform: translate(-50%, 0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid #5a514c;
+  background: rgba(11, 10, 10, 0.7);
+  color: var(--ash-100);
+  font-size: 16px; /* prevents iOS zoom */
+}
+.field::placeholder {
+  color: #a39a94;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--lava-400);
+  box-shadow: 0 0 0 3px rgba(255, 122, 46, 0.25);
+}
+
+/* ---------- Admin flash ---------- */
+.flash-lava {
+  animation: flash-lava 1.6s ease-out 1;
+}
+@keyframes flash-lava {
+  0% { box-shadow: 0 0 0 2px var(--lava-500), 0 0 40px rgba(255, 90, 31, 0.9); background-color: rgba(255, 90, 31, 0.25); }
+  100% { box-shadow: inset 0 0 40px rgba(255, 90, 31, 0.08); }
+}
+
+/* ---------- Reduced motion: no embers, no glow pulse, no flashes ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .embers {
+    display: none;
+  }
+  .backdrop-glow {
+    animation: none;
+    opacity: 0.85;
+  }
+  .fx-on .backdrop-glow {
+    animation: none;
+    opacity: 0.85;
+  }
+  .fx-on .ember,
+  .stock-low::after,
+  .flash-lava,
+  .sheet,
+  .sheet-overlay {
+    animation: none;
+  }
+  .btn-lava,
+  .btn-ghost,
+  .stock-bar > span {
+    transition: none;
+  }
+}
+
+/* ---------- Analytics charts (admin) ---------- */
+/* One series in ember orange (validated: lightness band + 3:1 contrast on the dark cards). */
+.chart-mark {
+  position: relative;
+  display: block;
+  background: #f2661c;
+  outline-offset: 2px;
+  cursor: default;
+}
+.chart-mark:hover,
+.chart-mark:focus-visible {
+  background: #ff7a2e;
+}
+.bar-h {
+  height: 18px;
+  border-radius: 0 4px 4px 0; /* square at the baseline, rounded data end */
+}
+.bar-v {
+  width: 100%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
+}
+.chart-tip {
+  position: absolute;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 16rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #3a3330;
+  background: #0d0b0a;
+  color: #f4efe9;
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.bar-h .chart-tip {
+  left: 0;
+  transform: none;
+}
+.chart-mark:hover .chart-tip,
+.chart-mark:focus-visible .chart-tip {
+  opacity: 1;
+  visibility: visible;
+}
+}
