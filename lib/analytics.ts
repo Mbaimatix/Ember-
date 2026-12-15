@@ -101,8 +101,9 @@ export function getAnalytics(days: PeriodDays): Analytics {
 
   const places = conn
     .prepare(
-      `SELECT o.location, COUNT(*) AS orders, SUM(o.total) AS revenue FROM orders o WHERE ${sold}
-       GROUP BY o.location ORDER BY orders DESC`,
+      `SELECT CASE WHEN o.location LIKE 'Somewhere else:%' THEN 'Somewhere else' ELSE o.location END AS location,
+              COUNT(*) AS orders, SUM(o.total) AS revenue FROM orders o WHERE ${sold}
+       GROUP BY 1 ORDER BY orders DESC`,
     )
     .all({ since }) as Analytics["places"];
 

@@ -2,7 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { db } from "./db";
-import { LOCATIONS, LOW_STOCK, MAX_PER_ITEM, type OrderStatus } from "./catalog";
+import { LOCATIONS, LOW_STOCK, MAX_PER_ITEM, OTHER_PLACE, PLACE_MAX, placeLabel, type OrderStatus } from "./catalog";
 
 /** Normalises a Kenyan mobile number to 2547XXXXXXXX / 2541XXXXXXXX, or returns null. */
 export function normalizeKenyanPhone(input: string): string | null {
@@ -42,6 +42,11 @@ export const orderSchema = z.object({
       return n;
     }),
   note: optionalText(120),
+  place: optionalText(PLACE_MAX),
+}).superRefine((o, ctx) => {
+  if (o.location === OTHER_PLACE && (!o.place || o.place.length < 3)) {
+    ctx.addIssue({ code: "custom", path: ["place"], message: "Tell us exactly where you are" });
+  }
 });
 
 export type OrderInput = z.infer<typeof orderSchema>;
@@ -106,10 +111,11 @@ export function createOrder(input: OrderInput): CreatedOrder {
     while (codeTaken.get(code)) code = makeCode();
     const createdAt = new Date().toISOString();
     const token = crypto.randomBytes(16).toString("hex");
-    const res = insOrder.run(code, createdAt, input.location, input.name, input.phone, input.note, total, token);
+    const where = placeLabel(input.location, input.place);
+    const res = insOrder.run(code, createdAt, where, input.name, input.phone, input.note, total, token);
     const id = Number(res.lastInsertRowid);
     for (const l of lines) insItem.run(id, l.id, l.qty, l.unitPrice);
-    return { id, code, total, location: input.location, name: input.name, phone: input.phone, note: input.note, createdAt, lines, token, lowStock };
+    return { id, code, total, location: where, name: input.name, phone: input.phone, note: input.note, createdAt, lines, token, lowStock };
   });
   // IMMEDIATE takes the write lock up front so two orders can't both read the same stock.
   return tx.immediate();

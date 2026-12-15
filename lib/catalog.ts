@@ -20,8 +20,13 @@ export const START_STOCK: Record<string, number> = Object.fromEntries(
   SEED_PRODUCTS.map((p) => [p.id, p.startStock]),
 );
 
-export const LOCATIONS = ["La Pergola", "Zone", "Student Lounge", "Boma Inn"] as const;
+export const OTHER_PLACE = "Somewhere else";
+export const LOCATIONS = ["La Pergola", "Zone", "Student Lounge", "Boma Inn", OTHER_PLACE] as const;
 export type Location = (typeof LOCATIONS)[number];
+export const PLACE_MAX = 80;
+/** How an order's delivery point is stored and shown: "Somewhere else: <what the buyer typed>". */
+export const placeLabel = (location: string, place: string | null | undefined) =>
+  location === OTHER_PLACE ? `${OTHER_PLACE}: ${(place ?? "").trim()}` : location;
 
 export const MAX_PER_ITEM = 10;
 export const LOW_STOCK = 5;

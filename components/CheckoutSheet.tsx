@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { formatKes, LOCATIONS, type Location, type Product } from "@/lib/catalog";
+import { formatKes, LOCATIONS, OTHER_PLACE, PLACE_MAX, type Location, type Product } from "@/lib/catalog";
 
 export type CartLine = { product: Product; qty: number };
 
-export type CheckoutDetails = { location: Location; name: string; phone: string; note: string; remember: boolean };
+export type CheckoutDetails = { location: Location; place: string; name: string; phone: string; note: string; remember: boolean };
 
 type Props = {
   lines: CartLine[];
   location: Location | null;
   onLocationChange: (l: Location) => void;
+  place: string;
+  onPlaceChange: (p: string) => void;
   onClose: () => void;
   onSubmit: (d: CheckoutDetails) => void;
   submitting: boolean;
@@ -26,6 +28,8 @@ export default function CheckoutSheet({
   lines,
   location,
   onLocationChange,
+  place,
+  onPlaceChange,
   onClose,
   onSubmit,
   submitting,
@@ -45,6 +49,8 @@ export default function CheckoutSheet({
   const phoneClean = phone.replace(/[\s\-()]/g, "");
   const phoneError = phoneClean && !PHONE_RE.test(phoneClean) ? "Use 07xxxxxxxx, 01xxxxxxxx or +2547xxxxxxxx" : null;
   const locationError = touched && !location ? "Choose where to deliver" : null;
+  const placeMissing = location === OTHER_PLACE && place.trim().length < 3;
+  const placeError = touched && placeMissing ? "Tell us exactly where you are" : null;
 
   // Focus the sheet, lock page scroll, close on Escape, keep Tab inside the sheet.
   useEffect(() => {
@@ -104,8 +110,8 @@ export default function CheckoutSheet({
           onSubmit={(e) => {
             e.preventDefault();
             setTouched(true);
-            if (!location || phoneError || submitting) return;
-            onSubmit({ location, name: name.trim(), phone: phoneClean, note: note.trim(), remember });
+            if (!location || placeMissing || phoneError || submitting) return;
+            onSubmit({ location, place: place.trim(), name: name.trim(), phone: phoneClean, note: note.trim(), remember });
           }}
         >
           <section aria-label="Order summary">
@@ -131,7 +137,7 @@ export default function CheckoutSheet({
             <legend className="mb-2 text-sm font-semibold text-ash-100">Deliver to</legend>
             <div className="grid grid-cols-2 gap-2.5">
               {LOCATIONS.map((loc) => (
-                <label key={loc} className="block">
+                <label key={loc} className={loc === OTHER_PLACE ? "col-span-2 block" : "block"}>
                   <input
                     type="radio"
                     name="sheet-location"
@@ -148,6 +154,29 @@ export default function CheckoutSheet({
               <p className="mt-2 text-sm text-lava-400" role="alert">
                 {locationError}
               </p>
+            )}
+            {location === OTHER_PLACE && (
+              <div className="mt-3">
+                <label htmlFor={`${ids}-place`} className="mb-1.5 block text-sm font-semibold text-ash-100">
+                  Where exactly are you?
+                </label>
+                <input
+                  id={`${ids}-place`}
+                  className="field"
+                  value={place}
+                  maxLength={PLACE_MAX}
+                  autoComplete="off"
+                  placeholder="e.g. Hostel B, room 12"
+                  aria-invalid={!!placeError}
+                  aria-describedby={placeError ? `${ids}-place-err` : undefined}
+                  onChange={(e) => onPlaceChange(e.target.value)}
+                />
+                {placeError && (
+                  <p id={`${ids}-place-err`} className="mt-2 text-sm text-lava-400" role="alert">
+                    {placeError}
+                  </p>
+                )}
+              </div>
             )}
           </fieldset>
 

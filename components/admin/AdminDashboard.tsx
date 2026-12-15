@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { formatKes, LOCATIONS, LOW_STOCK, type OrderStatus, type Product } from "@/lib/catalog";
+import { formatKes, LOCATIONS, LOW_STOCK, OTHER_PLACE, type OrderStatus, type Product } from "@/lib/catalog";
 
 type AdminOrder = {
   id: number;
@@ -203,7 +203,7 @@ export default function AdminDashboard() {
   const shown = list.filter(
     (o) =>
       (tab === "removed" || statusFilter === "all" || o.status === statusFilter) &&
-      (placeFilter === "all" || o.location === placeFilter) &&
+      (placeFilter === "all" || o.location === placeFilter || (placeFilter === OTHER_PLACE && o.location.startsWith(`${OTHER_PLACE}:`))) &&
       (!q || [o.code, o.name ?? "", o.phone ?? "", o.location, o.note ?? ""].some((f) => f.toLowerCase().includes(q))),
   );
   const filtering = !!q || placeFilter !== "all" || (tab === "active" && statusFilter !== "all");

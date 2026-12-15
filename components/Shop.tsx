@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { formatKes, LOCATIONS, MAX_PER_ITEM, type Location, type Product } from "@/lib/catalog";
+import { formatKes, LOCATIONS, MAX_PER_ITEM, OTHER_PLACE, PLACE_MAX, type Location, type Product } from "@/lib/catalog";
 import ProductCard from "./ProductCard";
 import CheckoutSheet, { type CheckoutDetails } from "./CheckoutSheet";
 import Confirmation, { type PlacedOrder } from "./Confirmation";
@@ -35,6 +35,7 @@ export default function Shop({
   const [lastOrder, setLastOrder] = useState<LastOrder | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [location, setLocation] = useState<Location | null>(null);
+  const [place, setPlace] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +47,7 @@ export default function Shop({
     const b = loadBuyer();
     setBuyer(b);
     if (b?.location) setLocation((l) => l ?? b.location);
+    if (b?.place) setPlace((p) => p || (b.place ?? ""));
     setLastOrder(loadLastOrder());
   }, []);
 
@@ -113,6 +115,7 @@ export default function Shop({
         body: JSON.stringify({
           items: lines.map((l) => ({ id: l.product.id, qty: l.qty })),
           location: d.location,
+          place: d.location === OTHER_PLACE ? d.place : undefined,
           name: d.name || undefined,
           phone: d.phone || undefined,
           note: d.note || undefined,
@@ -125,7 +128,7 @@ export default function Shop({
         setError(data.error ?? "Could not place the order. Please try again.");
         return;
       }
-      const saved = d.remember ? { name: d.name, phone: d.phone, location: d.location } : null;
+      const saved = d.remember ? { name: d.name, phone: d.phone, location: d.location, place: d.place } : null;
       saveBuyer(saved);
       setBuyer(saved);
       const last = { code: data.code, token: data.token, at: Date.now(), items: lines.map((l) => ({ id: l.product.id, qty: l.qty })) };
@@ -250,7 +253,7 @@ export default function Shop({
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4" role="radiogroup" aria-labelledby="deliver-to">
             {LOCATIONS.map((loc) => (
-              <label key={loc} className="block">
+              <label key={loc} className={loc === OTHER_PLACE ? "col-span-2 block sm:col-span-4" : "block"}>
                 <input
                   type="radio"
                   name="location"
@@ -263,6 +266,22 @@ export default function Shop({
               </label>
             ))}
           </div>
+          {location === OTHER_PLACE && (
+            <div className="mt-3">
+              <label htmlFor="other-place" className="mb-1.5 block text-sm font-semibold text-ash-100">
+                Where exactly are you?
+              </label>
+              <input
+                id="other-place"
+                className="field"
+                value={place}
+                maxLength={PLACE_MAX}
+                autoComplete="off"
+                placeholder="e.g. Hostel B, room 12"
+                onChange={(e) => setPlace(e.target.value)}
+              />
+            </div>
+          )}
           {!location && <p className="mt-2.5 text-xs text-ash-300">Pick a delivery point before ordering.</p>}
         </section>
 
@@ -317,6 +336,8 @@ export default function Shop({
           lines={lines}
           location={location}
           onLocationChange={setLocation}
+          place={place}
+          onPlaceChange={setPlace}
           onClose={closeSheet}
           onSubmit={placeOrder}
           submitting={submitting}

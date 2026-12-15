@@ -6,7 +6,7 @@ const BUYER_KEY = "ember-buyer-v1";
 const LAST_ORDER_KEY = "ember-last-order-v1";
 const LAST_ORDER_TTL = 24 * 3600_000;
 
-export type SavedBuyer = { name: string; phone: string; location: Location | null };
+export type SavedBuyer = { name: string; phone: string; location: Location | null; place?: string };
 export type LastOrder = { code: string; token: string; at: number; items: { id: string; qty: number }[] };
 
 function read<T>(key: string): T | null {
@@ -32,6 +32,7 @@ export function loadBuyer(): SavedBuyer | null {
     name: typeof b.name === "string" ? b.name : "",
     phone: typeof b.phone === "string" ? b.phone : "",
     location: LOCATIONS.includes(b.location as Location) ? (b.location as Location) : null,
+    place: typeof b.place === "string" ? b.place.slice(0, 80) : "",
   };
 }
 export const saveBuyer = (b: SavedBuyer | null) => write(BUYER_KEY, b);
